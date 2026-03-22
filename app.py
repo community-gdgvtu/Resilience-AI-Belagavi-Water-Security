@@ -18,22 +18,41 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for better appearance
+# Custom CSS for a modern, sleek appearance
 st.markdown("""
 <style>
+    /* Gradient text for main header */
     .main-header {
-        font-size: 2.5rem;
-        color: #1E88E5;
-        font-weight: bold;
+        font-size: 3rem;
+        background: -webkit-linear-gradient(#1E88E5, #00ACC1);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: 800;
+        text-align: center;
         margin-bottom: 0px;
+        padding-bottom: 10px;
     }
     .sub-header {
         font-size: 1.2rem;
         color: #555;
+        text-align: center;
         margin-bottom: 2rem;
+        font-weight: 400;
     }
-    .download-button {
-        margin-top: 0.5rem;
+    /* Enhance metric values */
+    [data-testid="stMetricValue"] {
+        color: #1E88E5;
+        font-weight: 700;
+    }
+    /* Style download buttons to be prominent */
+    .stDownloadButton > button {
+        border-radius: 8px;
+        border: 1px solid #1E88E5;
+        color: #1E88E5;
+    }
+    .stDownloadButton > button:hover {
+        background-color: #1E88E5;
+        color: white;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -47,22 +66,23 @@ def load_agents():
             agents = json.load(f)
         return agents
     except FileNotFoundError:
-        st.error("❌ agents.json not found. Please place the file in the app directory.")
+        st.error("❌ `agents.json` not found. Please place the file in the app directory.")
         st.stop()
     except json.JSONDecodeError:
-        st.error("❌ agents.json is not valid JSON.")
+        st.error("❌ `agents.json` is not valid JSON.")
         st.stop()
 
 agents = load_agents()
 
 # ======================== Main Area Branding ========================
-# Banner image placed at the top of the main app for the 1100x400 dimensions
-try:
-    st.image("header.png", use_container_width=True)
-except:
-    pass # Fails gracefully if the image isn't uploaded yet
+# Fixed image loading with explicit path checking
+image_path = "header.png"
+if os.path.exists(image_path):
+    st.image(image_path, use_container_width=True)
+else:
+    st.warning(f"⚠️ Header image not found at `{image_path}`. Please ensure the file is uploaded to the correct directory.")
 
-st.markdown('<p class="main-header">🌊 Resilience AI: Belagavi Water Security</p>', unsafe_allow_html=True)
+st.markdown('<p class="main-header">Resilience AI: Belagavi Water Security</p>', unsafe_allow_html=True)
 st.markdown('<p class="sub-header">Multi-agent AI system for drought prediction and municipal advisory</p>', unsafe_allow_html=True)
 
 # ======================== Sidebar Configuration ========================
@@ -198,15 +218,16 @@ if "kannada_text" not in st.session_state:
 if "audio_content" not in st.session_state:
     st.session_state.audio_content = None
 
-# Run button
-if st.button("🚀 Initialize Multi-Agent Brain Trust", type="primary", use_container_width=True):
+# Center the button using columns
+_, center_col, _ = st.columns([1, 2, 1])
+
+with center_col:
+    run_btn = st.button("🚀 Initialize Multi-Agent Brain Trust", type="primary", use_container_width=True)
+
+if run_btn:
     # Reset previous outputs
-    st.session_state.forecast_df = None
-    st.session_state.analyst_report = None
-    st.session_state.policy_protocol = None
-    st.session_state.public_advisory = None
-    st.session_state.kannada_text = None
-    st.session_state.audio_content = None
+    for key in ["forecast_df", "analyst_report", "policy_protocol", "public_advisory", "kannada_text", "audio_content"]:
+        st.session_state[key] = None
     
     project_id = os.environ.get("GOOGLE_CLOUD_PROJECT")
     if not project_id:
@@ -233,7 +254,7 @@ if st.button("🚀 Initialize Multi-Agent Brain Trust", type="primary", use_cont
         min_val = df["forecast_value"].min()
         max_val = df["forecast_value"].max()
         trend = "increasing" if df["forecast_value"].iloc[-1] > df["forecast_value"].iloc[0] else "decreasing"
-        status.update(label=f"✅ Forecast ready: {len(df)} days, trend {trend}, range {min_val:.1f}–{max_val:.1f}", state="complete")
+        st.write(f"✅ Forecast ready: {len(df)} days, trend {trend}, range {min_val:.1f}–{max_val:.1f}")
         
         # Step 2: Analyst Agent
         status.update(label="🧠 Agent 1 (Analyst) is reviewing the data...", state="running")
@@ -243,7 +264,7 @@ if st.button("🚀 Initialize Multi-Agent Brain Trust", type="primary", use_cont
         if st.session_state.analyst_report is None:
             status.update(label="❌ Analyst failed", state="error")
             st.stop()
-        status.update(label="✅ Analyst report ready", state="complete")
+        st.write("✅ Analyst report ready")
         
         # Step 3: Policy Maker Agent
         status.update(label="⚙️ Agent 2 (Policy Maker) is drafting municipal protocols...", state="running")
@@ -252,7 +273,7 @@ if st.button("🚀 Initialize Multi-Agent Brain Trust", type="primary", use_cont
         if st.session_state.policy_protocol is None:
             status.update(label="❌ Policy Maker failed", state="error")
             st.stop()
-        status.update(label="✅ Municipal protocol drafted", state="complete")
+        st.write("✅ Municipal protocol drafted")
         
         # Step 4: PR Director Agent
         status.update(label="📢 Agent 3 (PR Director) is formatting public communications...", state="running")
@@ -261,7 +282,7 @@ if st.button("🚀 Initialize Multi-Agent Brain Trust", type="primary", use_cont
         if st.session_state.public_advisory is None:
             status.update(label="❌ PR Director failed", state="error")
             st.stop()
-        status.update(label="✅ Public advisory ready", state="complete")
+        st.write("✅ Public advisory ready")
         
         # Step 5: Localization (Translation)
         status.update(label="🌍 Translating advisory to Kannada...", state="running")
@@ -269,7 +290,7 @@ if st.button("🚀 Initialize Multi-Agent Brain Trust", type="primary", use_cont
         if st.session_state.kannada_text is None:
             status.update(label="❌ Translation failed", state="error")
             st.stop()
-        status.update(label="✅ Kannada translation complete", state="complete")
+        st.write("✅ Kannada translation complete")
         
         # Step 6: Text-to-Speech
         status.update(label="🎙️ Generating audio broadcast...", state="running")
@@ -281,61 +302,81 @@ if st.button("🚀 Initialize Multi-Agent Brain Trust", type="primary", use_cont
         if st.session_state.audio_content is None:
             status.update(label="❌ TTS failed", state="error")
             st.stop()
-        status.update(label="✅ Audio ready", state="complete")
+        st.write("✅ Audio ready")
         
         status.update(label="🎉 Multi-agent analysis complete!", state="complete")
     
     st.toast("All agents have finished!", icon="✅")
     st.balloons()
 
-# ======================== Display Results ========================
+# ======================== Display Results in Tabs ========================
+st.divider()
+
 if st.session_state.forecast_df is not None:
-    st.subheader("📈 Water Level Forecast")
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        st.metric("Min Forecast (TMC)", f"{st.session_state.forecast_df['forecast_value'].min():.1f}")
-    with col2:
-        st.metric("Max Forecast (TMC)", f"{st.session_state.forecast_df['forecast_value'].max():.1f}")
-    with col3:
-        st.metric("Forecast Horizon", f"{len(st.session_state.forecast_df)} days")
+    # Use Tabs instead of expanders for a much cleaner UI
+    tab1, tab2, tab3, tab4 = st.tabs(["📈 Data Forecast", "🧠 Agent Analysis", "📱 Public Comms", "🇮🇳 Local Broadcast"])
     
-    st.line_chart(st.session_state.forecast_df.set_index("date"))
-    
-    if st.session_state.analyst_report:
-        with st.expander("📋 Data Analyst Report", expanded=False):
-            st.info(st.session_state.analyst_report)
-            st.download_button(
-                label="📥 Download Report (TXT)",
-                data=st.session_state.analyst_report,
-                file_name=f"analyst_report_{datetime.now().strftime('%Y%m%d')}.txt",
-                mime="text/plain",
-                key="download_analyst"
-            )
-    
-    if st.session_state.policy_protocol:
-        with st.expander("🏛️ Official Municipal Protocol", expanded=False):
-            st.warning(st.session_state.policy_protocol)
-            st.download_button(
-                label="📥 Download Protocol (TXT)",
-                data=st.session_state.policy_protocol,
-                file_name=f"policy_protocol_{datetime.now().strftime('%Y%m%d')}.txt",
-                mime="text/plain",
-                key="download_policy"
-            )
-    
-    if st.session_state.public_advisory:
-        with st.expander("📱 Public Advisory & Social Media Draft", expanded=False):
+    with tab1:
+        st.subheader("Water Level Forecast")
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("Min Forecast (TMC)", f"{st.session_state.forecast_df['forecast_value'].min():.1f}")
+        with col2:
+            st.metric("Max Forecast (TMC)", f"{st.session_state.forecast_df['forecast_value'].max():.1f}")
+        with col3:
+            st.metric("Forecast Horizon", f"{len(st.session_state.forecast_df)} days")
+        
+        st.line_chart(st.session_state.forecast_df.set_index("date"))
+
+    with tab2:
+        col_a, col_b = st.columns(2)
+        with col_a:
+            st.subheader("📋 Data Analyst Report")
+            if st.session_state.analyst_report:
+                st.info(st.session_state.analyst_report)
+                st.download_button(
+                    label="📥 Download Analyst Report",
+                    data=st.session_state.analyst_report,
+                    file_name=f"analyst_report_{datetime.now().strftime('%Y%m%d')}.txt",
+                    mime="text/plain",
+                    key="download_analyst"
+                )
+        with col_b:
+            st.subheader("🏛️ Municipal Policy Protocol")
+            if st.session_state.policy_protocol:
+                st.warning(st.session_state.policy_protocol)
+                st.download_button(
+                    label="📥 Download Policy Protocol",
+                    data=st.session_state.policy_protocol,
+                    file_name=f"policy_protocol_{datetime.now().strftime('%Y%m%d')}.txt",
+                    mime="text/plain",
+                    key="download_policy"
+                )
+
+    with tab3:
+        st.subheader("📱 Public Advisory & Social Media Draft")
+        if st.session_state.public_advisory:
             st.success(st.session_state.public_advisory)
             st.download_button(
-                label="📥 Download Advisory (TXT)",
+                label="📥 Download Advisory",
                 data=st.session_state.public_advisory,
                 file_name=f"public_advisory_{datetime.now().strftime('%Y%m%d')}.txt",
                 mime="text/plain",
                 key="download_advisory"
             )
-    
-    if st.session_state.kannada_text:
-        with st.expander("🇮🇳 Localized Broadcast (Kannada)", expanded=False):
+
+    with tab4:
+        st.subheader("🔊 Localized Kannada Broadcast")
+        if st.session_state.audio_content:
+            st.audio(st.session_state.audio_content, format="audio/mp3")
+            st.download_button(
+                label="📥 Download MP3 Audio",
+                data=st.session_state.audio_content,
+                file_name=f"audio_broadcast_{datetime.now().strftime('%Y%m%d')}.mp3",
+                mime="audio/mpeg",
+                key="download_audio"
+            )
+        if st.session_state.kannada_text:
             st.info(st.session_state.kannada_text)
             st.download_button(
                 label="📥 Download Kannada Text",
@@ -344,20 +385,9 @@ if st.session_state.forecast_df is not None:
                 mime="text/plain",
                 key="download_kannada"
             )
-    
-    if st.session_state.audio_content:
-        with st.expander("🎧 Audio Broadcast (MP3)", expanded=False):
-            st.audio(st.session_state.audio_content, format="audio/mp3")
-            st.download_button(
-                label="📥 Download MP3",
-                data=st.session_state.audio_content,
-                file_name=f"audio_broadcast_{datetime.now().strftime('%Y%m%d')}.mp3",
-                mime="audio/mpeg",
-                key="download_audio"
-            )
 else:
-    st.info("👈 Set your parameters in the sidebar and click the button above to start the multi-agent analysis.")
+    st.info("👈 Set your parameters in the sidebar and click the **Initialize** button above to start the multi-agent analysis.")
 
 # Footer
 st.divider()
-st.caption("Powered by Google Cloud | BigQuery ML | Vertex AI Gemini | Translation API | Text-to-Speech")
+st.markdown("<div style='text-align: center; color: gray;'>Powered by Google Cloud | BigQuery ML | Vertex AI Gemini | Translation API | Text-to-Speech</div>", unsafe_allow_html=True)
