@@ -1,0 +1,7 @@
+streamlit==1.31.0
+google-cloud-bigquery
+google-cloud-aiplatform
+db-dtypes
+pandas
+google-cloud-translate
+google-cloud-texttospeech
